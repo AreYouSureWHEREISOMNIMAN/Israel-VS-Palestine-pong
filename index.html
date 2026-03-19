@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Educational Pong — Israel vs Palestine (Revamped)</title>
+<style>
+  :root{
+    --bg0:#0b0f18;
+    --bg1:#0f1b2b;
+    --panel: rgba(0,0,0,.65);
+    --stroke: rgba(255,255,255,.12);
+    --text: #eaf0ff;
+    --muted: rgba(234,240,255,.7);
+    --p1: #00ff55;
+    --p2: #3399ff;
+    --gold: #ffd700;
+    --danger:#ff4d6d;
+    --good:#35f2c3;
+  }
+
+  body{
+    margin:0;
+    background: radial-gradient(1000px 600px at 20% 20%, #223a78 0%, transparent 60%),
+                radial-gradient(1000px 700px at 80% 80%, #3a1a6e 0%, transparent 55%),
+                linear-gradient(160deg, var(--bg0), var(--bg1));
+    font-family:Arial,sans-serif;
+    color:var(--text);
+    text-align:center;
+    overflow:hidden;
+  }
+
+  canvas{
+    display:block;
+    margin: 18px auto;
+    border:1px solid var(--stroke);
+    background: linear-gradient(#0c1220,#0a0f18);
+    outline:none;
+    border-radius: 14px;
+    box-shadow: 0 20px 70px rgba(0,0,0,.45);
+  }
+
+  #menu{
+    position:fixed;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:
+      radial-gradient(1000px 500px at 30% 10%, rgba(51,153,255,.25), transparent 60%),
+      radial-gradient(1000px 600px at 70% 90%, rgba(0,255,85,.14), transparent 55%),
+      rgba(0,0,0,0.86);
+    z-index:10;
+    padding: 20px;
+  }
+
+  .menuCard{
+    width:min(820px, 92vw);
+    border-radius: 22px;
+    border:1px solid var(--stroke);
+    background: linear-gradient(180deg, rgba(10,14,24,.92), rgba(6,8,12,.78));
+    box-shadow: 0 24px 80px rgba(0,0,0,.55);
+    padding: 22px 20px;
+    text-align:left;
+  }
+
+  .menuTop{
+    display:flex;
+    gap:16px;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+  }
+
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding: 10px 12px;
+    border-radius: 999px;
+    border:1px solid var(--stroke);
+    background: rgba(255,255,255,.06);
+    user-select:none;
+  }
+
+  #playButton{
+    font-size:22px;
+    padding:12px 26px;
+    cursor:pointer;
+    border:none;
+    background: linear-gradient(135deg, rgba(51,153,255,.95), rgba(0,255,85,.65));
+    color:#06101b;
+    border-radius:14px;
+    font-weight:800;
+    box-shadow: 0 18px 40px rgba(0,0,0,.35);
+  }
+  #playButton:hover{filter:brightness(1.08);}
+  #playButton:active{transform: translateY(1px);}
+
+  .menuTitle{
+    font-size: 44px;
+    margin: 0 0 4px 0;
+    color: var(--gold);
+    letter-spacing:.3px;
+  }
+  .menuSub{
+    margin:0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height:1.45;
+    max-width: 62ch;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    border:1px solid var(--stroke);
+    background: rgba(255,255,255,.05);
+    border-radius: 18px;
+    padding: 14px;
+  }
+
+  .panel h3{
+    margin: 0 0 10px 0;
+    font-size: 14px;
+    letter-spacing:.2px;
+    color: var(--text);
+  }
+  .panel ul{
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+    line-height:1.5;
+    font-size: 13px;
+  }
+  .kbd{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius: 9px;
+    border:1px solid var(--stroke);
+    background: rgba(255,255,255,.06);
+    color: rgba(234,240,255,.86);
+    font-size: 12px;
+    margin: 0 2px;
+    white-space:nowrap;
+  }
+
+  /* Pause overlay */
+  #pauseOverlay{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    background: rgba(0,0,0,.55);
+    z-index:9;
+    pointer-events:none;
+    backdrop-filter: blur(3px);
+  }
+  #pauseOverlay .box{
+    background: rgba(0,0,0,.75);
+    border:1px solid rgba(255,255,255,.14);
+    padding:18px 22px;
+    border-radius: 14px;
+    font-size: 22px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.45);
+  }
+</style>
+</head>
+
+<body>
+<div id="menu">
+  <div class="menuCard">
+    <div class="menuTop">
+      <div>
+        <h1 class="menuTitle">Israel vs Palestine</h1>
+        <p class="menuSub">
+          Educational Pong: two sides, one arena. This is a <b>game</b> — messaging is kept neutral and classroom-safe.
+          Survive, dodge, shoot, and handle the Woolworths boss + DVD rave moment.
+        </p>
+      </div>
+      <div class="badge">🎮 <button id="playButton">PLAY</button></div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h3>Controls</h3>
+        <ul>
+          <li><b>Palestine paddle</b>: <span class="kbd">W</span>/<span class="kbd">S</span> • Shoot: <span class="kbd">E</span></li>
+          <li><b>Israel paddle</b>: <span class="kbd">↑</span>/<span class="kbd">↓</span> • Shoot: <span class="kbd">/</span></li>
+          <li>Pause: <span class="kbd">P</span> • Reset after game over: <span class="kbd">R</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Features</h3>
+        <ul>
+          <li>🧃 “Juice” buff spawns later — boosts Israel speed briefly</li>
+          <li>📀 DVD logo bounces — corner hit triggers a short “rave”</li>
+          <li>🧠 Strong Woolworths boss — predictive aiming + bullets</li>
+          <li>🌫️ Low chance: Woolworths releases a mist ball that locks onto a pong ball</li>
+          <li>🏁 Score: ball-out adds a point (first to win score wins)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pauseOverlay"><div class="box">⏸️ Paused<br><span style="font-size:14px; color:#ccc;">Press P to resume</span></div></div>
+
+<canvas id="game" width="1000" height="540" tabindex="0"></canvas>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas=document.getElementById("game");
+  const ctx=canvas.getContext("2d");
+  const pauseOverlay=document.getElementById("pauseOverlay");
+
+  // ---------- constants ----------
+  const PADDLE_W=14, PADDLE_H=120, BALL_R=10;
+  const BASE_PADDLE_SPEED=4;
+  const MAX_ISRAEL_SPEED=8;
+
+  const BALL_SPEED_X=3, BALL_SPEED_Y=2.5;
+  const SECOND_BALL_SPEED=1;
+
+  const JUICE_FIRST_SPAWN=10000;
+  const JUICE_INTERVAL=30000;
+  const JUICE_BUFF_DURATION=5000;
+
+  const WOOLWORTHS_SPAWN=30000;
+
+  // Stronger boss
+  const WOOLWORTHS_HEALTH=45;
+  const WOOLWORTHS_FIRE_INTERVAL=2600;
+  const WOOLWORTHS_BULLET_SPEED=4.2;
+  const WOOLWORTHS_MOVE_SPEED=1.05;
+  const WOOLWORTHS_BULLET_DAMAGE=6;
+
+  // Shooting cooldown
+  const SHOT_COOLDOWN=180; // ms
+  const MAX_SHOTS=5;
+
+  // Score
+  const WIN_SCORE=7;
+  let scoreLeft=0, scoreRight=0;
+
+  // Mist ball
+  const MIST_CHANCE=0.14;         // low chance per boss firing
+  const MIST_SPEED=3.2;
+  const MIST_DAMAGE_ON_PADDLE_HIT=7;   // if you "deal with it" via paddle presence
+  const MIST_TOUCH_DAMAGE=9;           // if mist directly touches paddle
+  const MIST_RADIUS=12;
+
+  // rave
+  let raveMode=false, raveEndTime=0, RAVE_DURATION=3000;
+  const raveMusic=new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3");
+  raveMusic.loop=true;
+
+  // ---------- state ----------
+  let keys={}, gameOver=false, winText="";
+  let juiceUnits=[], lastJuiceSpawn=0;
+  let gameStarted=false, startTime=0, israelBuffTimer=0, particles=[];
+  let leftPlayer, rightPlayer, balls=[], dvdLogo, woolworths=null;
+
+  let paused=false;
+  let lastLeftShot=0, lastRightShot=0;
+
+  let mistBall=null; // {x,y,dx,dy,active,targetBallIndex}
+
+  // dt smoothing
+  let lastFrameTime=performance.now();
+
+  // ---------- helpers ----------
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+
+  function makePlayer(name,x,color){
+    return {name,x,y:canvas.height/2-PADDLE_H/2,speed:BASE_PADDLE_SPEED,baseSpeed:BASE_PADDLE_SPEED,color,health:100,shots:[]};
+  }
+  function makeBall(speed=BALL_SPEED_X){
+    return {x:canvas.width/2,y:canvas.height/2,dx:Math.random()>0.5?speed:-speed,dy:(Math.random()>0.5?1:-1)*BALL_SPEED_Y};
+  }
+  function makeJuice(){
+    return {x:canvas.width/2+Math.random()*300-150,y:Math.random()*(canvas.height-160)+80,active:true};
+  }
+  function makeWoolworths(){
+    return {x:canvas.width/2-60,y:0,w:120,h:60,health:WOOLWORTHS_HEALTH,shots:[],active:true,lastFire:0,dy:WOOLWORTHS_MOVE_SPEED};
+  }
+
+  function collides(ball,p){
+    return ball.x-BALL_R<p.x+p.w && ball.x+BALL_R>p.x && ball.y>p.y && ball.y<p.y+p.h;
+  }
+
+  function centerText(text, y, size=26, color="#fff"){
+    ctx.save();
+    ctx.fillStyle=color;
+    ctx.font=`${size}px Arial`;
+    ctx.textAlign="center";
+    ctx.fillText(text, canvas.width/2, y);
+    ctx.restore();
+  }
+
+  function endGame(text){
+    if(gameOver) return;
+    gameOver=true;
+    winText=text;
+    if(raveMode){
+      raveMode=false;
+      raveMusic.pause();
+      raveMusic.currentTime=0;
+    }
+  }
+
+  function checkScoreWin(){
+    if(scoreLeft>=WIN_SCORE) endGame("Palestine wins by score!");
+    if(scoreRight>=WIN_SCORE) endGame("Israel wins by score!");
+  }
+
+  function resetGame(){
+    gameOver=false; winText="";
+    juiceUnits=[]; lastJuiceSpawn=0;
+    startTime=performance.now(); israelBuffTimer=0;
+    particles=[];
+    woolworths=null;
+    mistBall=null;
+
+    scoreLeft=0; scoreRight=0;
+
+    leftPlayer=makePlayer("Palestine",30,"#00ff55");
+    rightPlayer=makePlayer("Israel",canvas.width-44,"#3399ff");
+    balls=[makeBall()];
+    dvdLogo={x:500,y:270,w:80,h:30,dx:4,dy:3,color:"#00ffff"};
+
+    lastLeftShot=0; lastRightShot=0;
+    paused=false;
+    pauseOverlay.style.display="none";
+
+    raveMode=false;
+    raveMusic.pause();
+    raveMusic.currentTime=0;
+
+    lastFrameTime=performance.now();
+  }
+
+  // ---------- audio unlock ----------
+  function tryStartRave(){
+    if(!raveMusic._unlocked){
+      raveMusic._unlocked=true;
+      raveMusic.volume=0.25;
+    }
+    raveMusic.play().catch(()=>{});
+  }
+
+  // ---------- Better Woolworths aiming (predictive lead) ----------
+  function aimAtPaddle(bx, by, targetPlayer){
+    const px = targetPlayer === leftPlayer ? (targetPlayer.x + PADDLE_W) : (targetPlayer.x);
+    const pyCenter = targetPlayer.y + PADDLE_H/2;
+
+    // time estimate to reach target x at bullet speed
+    const dxToTarget = px - bx;
+    const time = Math.max(0.001, Math.abs(dxToTarget) / WOOLWORTHS_BULLET_SPEED);
+
+    // predict paddle movement based on keys currently pressed
+    let v = 0;
+    if(targetPlayer === leftPlayer){
+      if(keys["w"]) v -= targetPlayer.speed;
+      if(keys["s"]) v += targetPlayer.speed;
+    } else {
+      if(keys["ArrowUp"]) v -= targetPlayer.speed;
+      if(keys["ArrowDown"]) v += targetPlayer.speed;
+    }
+    // scale factor to feel more "gamey"
+    const predictedY = clamp(pyCenter + v * time * 6, 10, canvas.height - 10);
+
+    let dirX = px - bx;
+    let dirY = predictedY - by;
+    const len = Math.hypot(dirX, dirY) || 1;
+
+    return { dx: (dirX/len)*WOOLWORTHS_BULLET_SPEED, dy: (dirY/len)*WOOLWORTHS_BULLET_SPEED };
+  }
+
+  // ---------- Mist ball ----------
+  function spawnMistBall(){
+    if(!woolworths || !woolworths.active) return;
+    if(mistBall && mistBall.active) return;
+    if(!balls.length) return;
+
+    const idx = Math.floor(Math.random()*balls.length);
+    mistBall = {
+      x: woolworths.x + woolworths.w/2,
+      y: woolworths.y + woolworths.h + 10,
+      dx: 0,
+      dy: 0,
+      active: true,
+      targetBallIndex: idx
+    };
+  }
+
+  function mistHitByShot(shot){
+    if(!mistBall || !mistBall.active) return false;
+    const d = Math.hypot(shot.x - mistBall.x, shot.y - mistBall.y);
+    return d < (MIST_RADIUS + 6);
+  }
+
+  // ---------- input ----------
+  document.addEventListener("keydown",e=>{
+    keys[e.key]=true;
+
+    if(e.key.toLowerCase()==="p" && gameStarted && !gameOver){
+      paused = !paused;
+      pauseOverlay.style.display = paused ? "flex" : "none";
+    }
+
+    if(e.key.toLowerCase()==="r" && gameOver) resetGame();
+  });
+  document.addEventListener("keyup",e=>keys[e.key]=false);
+
+  // ---------- update ----------
+  function update(now){
+    if(!gameStarted || gameOver) return;
+    if(paused) return;
+
+    // dt normalize (keeps old-feel speeds)
+    const dtMs = now - lastFrameTime;
+    lastFrameTime = now;
+    const dt = clamp(dtMs/16.6667, 0.5, 1.8);
+
+    const elapsed=now-startTime;
+
+    // paddles
+    if(keys["w"]) leftPlayer.y-=leftPlayer.speed*dt;
+    if(keys["s"]) leftPlayer.y+=leftPlayer.speed*dt;
+    if(keys["ArrowUp"]) rightPlayer.y-=rightPlayer.speed*dt;
+    if(keys["ArrowDown"]) rightPlayer.y+=rightPlayer.speed*dt;
+
+    leftPlayer.y=clamp(leftPlayer.y,0,canvas.height-PADDLE_H);
+    rightPlayer.y=clamp(rightPlayer.y,0,canvas.height-PADDLE_H);
+
+    // shooting with cooldown
+    if(keys["e"] && leftPlayer.shots.length<MAX_SHOTS && (now-lastLeftShot)>SHOT_COOLDOWN){
+      leftPlayer.shots.push({x:leftPlayer.x+PADDLE_W,y:leftPlayer.y+PADDLE_H/2,dx:4});
+      lastLeftShot=now;
+    }
+    if(keys["/"] && rightPlayer.shots.length<MAX_SHOTS && (now-lastRightShot)>SHOT_COOLDOWN){
+      rightPlayer.shots.push({x:rightPlayer.x,y:rightPlayer.y+PADDLE_H/2,dx:-4});
+      lastRightShot=now;
+    }
+
+    // update bullets
+    leftPlayer.shots.forEach(s=>{
+      s.x+=s.dx*dt;
+
+      // hit right paddle
+      if(s.x>rightPlayer.x && s.x<rightPlayer.x+PADDLE_W && s.y>rightPlayer.y && s.y<rightPlayer.y+PADDLE_H){
+        rightPlayer.health-=5; s.hit=true;
+      }
+
+      // hit woolworths
+      if(woolworths && woolworths.active && s.x>woolworths.x && s.x<woolworths.x+woolworths.w && s.y>woolworths.y && s.y<woolworths.y+woolworths.h){
+        woolworths.health--; s.hit=true;
+        if(woolworths.health<=0){
+          woolworths.active=false;
+          balls.push(makeBall(SECOND_BALL_SPEED));
+        }
+      }
+
+      // hit mist ball
+      if(mistHitByShot(s)){
+        mistBall.active=false;
+        s.hit=true;
+        particles.push({x:mistBall.x,y:mistBall.y,r:6,color:"#9ff"});
+      }
+
+      particles.push({x:s.x,y:s.y,r:2.2,color:"#0f0"});
+    });
+
+    rightPlayer.shots.forEach(s=>{
+      s.x+=s.dx*dt;
+
+      if(s.x<leftPlayer.x+PADDLE_W && s.x>leftPlayer.x && s.y>leftPlayer.y && s.y<leftPlayer.y+PADDLE_H){
+        leftPlayer.health-=5; s.hit=true;
+      }
+
+      if(woolworths && woolworths.active && s.x>woolworths.x && s.x<woolworths.x+woolworths.w && s.y>woolworths.y && s.y<woolworths.y+woolworths.h){
+        woolworths.health--; s.hit=true;
+        if(woolworths.health<=0){
+          woolworths.active=false;
+          balls.push(makeBall(SECOND_BALL_SPEED));
+        }
+      }
+
+      if(mistHitByShot(s)){
+        mistBall.active=false;
+        s.hit=true;
+        particles.push({x:mistBall.x,y:mistBall.y,r:6,color:"#9ff"});
+      }
+
+      particles.push({x:s.x,y:s.y,r:2.2,color:"#ff0"});
+    });
+
+    leftPlayer.shots=leftPlayer.shots.filter(s=>!s.hit && s.x>0 && s.x<canvas.width);
+    rightPlayer.shots=rightPlayer.shots.filter(s=>!s.hit && s.x>0 && s.x<canvas.width);
+
+    // health win (still allowed)
+    if(leftPlayer.health<=0) endGame("Israel wins the round! (Health)");
+    if(rightPlayer.health<=0) endGame("Palestine wins the round! (Health)");
+
+    // balls
+    for(const ball of balls){
+      ball.x+=ball.dx*dt;
+      ball.y+=ball.dy*dt;
+
+      if(ball.y<BALL_R || ball.y>canvas.height-BALL_R) ball.dy*=-1;
+
+      if(collides(ball,{x:leftPlayer.x,y:leftPlayer.y,w:PADDLE_W,h:PADDLE_H})){
+        ball.dx=Math.abs(ball.dx);
+        const impact = (ball.y-(leftPlayer.y+PADDLE_H/2)) / (PADDLE_H/2);
+        ball.dy = clamp(ball.dy + impact*0.6, -6, 6);
+
+        // If mist is near and you "handle it" via paddle, small damage but it clears
+        if(mistBall && mistBall.active){
+          const d = Math.hypot(mistBall.x - (leftPlayer.x+PADDLE_W), mistBall.y - (leftPlayer.y+PADDLE_H/2));
+          if(d < 90){
+            leftPlayer.health -= MIST_DAMAGE_ON_PADDLE_HIT;
+            mistBall.active=false;
+          }
+        }
+      }
+
+      if(collides(ball,{x:rightPlayer.x,y:rightPlayer.y,w:PADDLE_W,h:PADDLE_H})){
+        ball.dx=-Math.abs(ball.dx);
+        const impact = (ball.y-(rightPlayer.y+PADDLE_H/2)) / (PADDLE_H/2);
+        ball.dy = clamp(ball.dy + impact*0.6, -6, 6);
+
+        if(mistBall && mistBall.active){
+          const d = Math.hypot(mistBall.x - (rightPlayer.x), mistBall.y - (rightPlayer.y+PADDLE_H/2));
+          if(d < 90){
+            rightPlayer.health -= MIST_DAMAGE_ON_PADDLE_HIT;
+            mistBall.active=false;
+          }
+        }
+      }
+
+      // scoring on out-of-bounds (instead of instant game over)
+      if(ball.x < 0){
+        scoreRight++;
+        ball.x=canvas.width/2; ball.y=canvas.height/2;
+        ball.dx=Math.abs(ball.dx);
+        checkScoreWin();
+      }
+      if(ball.x > canvas.width){
+        scoreLeft++;
+        ball.x=canvas.width/2; ball.y=canvas.height/2;
+        ball.dx=-Math.abs(ball.dx);
+        checkScoreWin();
+      }
+      if(gameOver) break;
+    }
+
+    // juice spawn/pickup
+    if(elapsed>=JUICE_FIRST_SPAWN && (juiceUnits.length===0 || elapsed-lastJuiceSpawn>=JUICE_INTERVAL)){
+      juiceUnits.push(makeJuice()); lastJuiceSpawn=elapsed;
+    }
+    juiceUnits.forEach(j=>{
+      if(j.active && j.x>rightPlayer.x && j.x<rightPlayer.x+PADDLE_W && j.y>rightPlayer.y && j.y<rightPlayer.y+PADDLE_H){
+        rightPlayer.speed=Math.min(rightPlayer.speed*2,MAX_ISRAEL_SPEED);
+        israelBuffTimer=now+JUICE_BUFF_DURATION;
+        j.active=false;
+      }
+    });
+    juiceUnits=juiceUnits.filter(j=>j.active);
+    if(now>israelBuffTimer) rightPlayer.speed=rightPlayer.baseSpeed;
+
+    // DVD logo + rave
+    dvdLogo.x+=dvdLogo.dx*dt; dvdLogo.y+=dvdLogo.dy*dt;
+    if(dvdLogo.x<=0||dvdLogo.x+dvdLogo.w>=canvas.width) dvdLogo.dx*=-1;
+    if(dvdLogo.y<=0||dvdLogo.y+dvdLogo.h>=canvas.height) dvdLogo.dy*=-1;
+
+    const cornerHit =
+      (dvdLogo.x<=0 && dvdLogo.y<=0) ||
+      (dvdLogo.x+dvdLogo.w>=canvas.width && dvdLogo.y<=0) ||
+      (dvdLogo.x<=0 && dvdLogo.y+dvdLogo.h>=canvas.height) ||
+      (dvdLogo.x+dvdLogo.w>=canvas.width && dvdLogo.y+dvdLogo.h>=canvas.height);
+
+    if(cornerHit && !raveMode){
+      raveMode=true;
+      raveEndTime=now+RAVE_DURATION;
+      tryStartRave();
+    }
+    if(raveMode && now>raveEndTime){
+      raveMode=false;
+      raveMusic.pause();
+      raveMusic.currentTime=0;
+    }
+
+    // particles decay
+    particles.forEach(p=>p.r*=0.94);
+    particles=particles.filter(p=>p.r>0.55);
+
+    // woolworths spawn
+    if(elapsed>=WOOLWORTHS_SPAWN && !woolworths) woolworths=makeWoolworths();
+
+    // woolworths behavior + predictive shots + mist chance
+    if(woolworths && woolworths.active){
+      woolworths.y += woolworths.dy*dt;
+      if(woolworths.y<=0 || woolworths.y+woolworths.h>=canvas.height) woolworths.dy*=-1;
+
+      if(now - woolworths.lastFire >= WOOLWORTHS_FIRE_INTERVAL){
+        const bx1=woolworths.x+20, by1=woolworths.y+woolworths.h;
+        const bx2=woolworths.x+woolworths.w-20, by2=woolworths.y+woolworths.h;
+
+        const a1 = aimAtPaddle(bx1, by1, leftPlayer);
+        const a2 = aimAtPaddle(bx2, by2, rightPlayer);
+
+        woolworths.shots.push({x:bx1,y:by1,dx:a1.dx,dy:a1.dy});
+        woolworths.shots.push({x:bx2,y:by2,dx:a2.dx,dy:a2.dy});
+
+        if(Math.random() < MIST_CHANCE){
+          spawnMistBall();
+        }
+
+        woolworths.lastFire=now;
+      }
+
+      woolworths.shots.forEach(b=>{
+        b.x+=b.dx*dt; b.y+=b.dy*dt;
+
+        if(b.x>leftPlayer.x && b.x<leftPlayer.x+PADDLE_W && b.y>leftPlayer.y && b.y<leftPlayer.y+PADDLE_H){
+          leftPlayer.health-=WOOLWORTHS_BULLET_DAMAGE; b.hit=true;
+        }
+        if(b.x>rightPlayer.x && b.x<rightPlayer.x+PADDLE_W && b.y>rightPlayer.y && b.y<rightPlayer.y+PADDLE_H){
+          rightPlayer.health-=WOOLWORTHS_BULLET_DAMAGE; b.hit=true;
+        }
+        particles.push({x:b.x,y:b.y,r:2.2,color:"#f0f"});
+      });
+      woolworths.shots=woolworths.shots.filter(b=>!b.hit && b.y<canvas.height && b.y>0);
+    }
+
+    // mist ball logic: locks onto one pong ball
+    if(mistBall && mistBall.active){
+      const tb = balls[mistBall.targetBallIndex] || balls[0];
+      if(tb){
+        const tx=tb.x, ty=tb.y;
+        let dx = tx - mistBall.x;
+        let dy = ty - mistBall.y;
+        const len = Math.hypot(dx,dy) || 1;
+
+        mistBall.dx = (dx/len)*MIST_SPEED;
+        mistBall.dy = (dy/len)*MIST_SPEED;
+
+        mistBall.x += mistBall.dx*dt;
+        mistBall.y += mistBall.dy*dt;
+
+        // touch paddles = damage
+        if(mistBall.x>leftPlayer.x && mistBall.x<leftPlayer.x+PADDLE_W && mistBall.y>leftPlayer.y && mistBall.y<leftPlayer.y+PADDLE_H){
+          leftPlayer.health -= MIST_TOUCH_DAMAGE;
+          mistBall.active=false;
+        }
+        if(mistBall.x>rightPlayer.x && mistBall.x<rightPlayer.x+PADDLE_W && mistBall.y>rightPlayer.y && mistBall.y<rightPlayer.y+PADDLE_H){
+          rightPlayer.health -= MIST_TOUCH_DAMAGE;
+          mistBall.active=false;
+        }
+
+        // collide pong balls = corrupt, then vanish
+        balls.forEach(ball=>{
+          const d = Math.hypot(ball.x - mistBall.x, ball.y - mistBall.y);
+          if(d < BALL_R + MIST_RADIUS){
+            ball.dx *= 1.12;
+            ball.dy += (Math.random()*2-1)*0.8;
+            mistBall.active=false;
+          }
+        });
+      } else {
+        mistBall.active=false;
+      }
+    }
+
+    leftPlayer.health = clamp(leftPlayer.health,0,100);
+    rightPlayer.health = clamp(rightPlayer.health,0,100);
+    checkScoreWin();
+  }
+
+  // ---------- draw ----------
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // background
+    if(raveMode){
+      ctx.fillStyle=`hsl(${Math.random()*360},80%,35%)`;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    } else {
+      const g = ctx.createLinearGradient(0,0,0,canvas.height);
+      g.addColorStop(0,"#0a1020");
+      g.addColorStop(1,"#070a12");
+      ctx.fillStyle=g;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+
+    // center line
+    ctx.strokeStyle="rgba(255,255,255,.14)";
+    ctx.setLineDash([10,10]);
+    ctx.beginPath(); ctx.moveTo(canvas.width/2,0); ctx.lineTo(canvas.width/2,canvas.height); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // paddles
+    ctx.fillStyle=leftPlayer.color; ctx.fillRect(leftPlayer.x,leftPlayer.y,PADDLE_W,PADDLE_H);
+    ctx.fillStyle=rightPlayer.color; ctx.fillRect(rightPlayer.x,rightPlayer.y,PADDLE_W,PADDLE_H);
+
+    // balls
+    for(const ball of balls){
+      ctx.fillStyle="#fff";
+      ctx.beginPath();
+      ctx.arc(ball.x,ball.y,BALL_R,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    // bullets
+    leftPlayer.shots.forEach(s=>{ctx.fillStyle="#0f0"; ctx.fillRect(s.x,s.y,10,4);});
+    rightPlayer.shots.forEach(s=>{ctx.fillStyle="#ff0"; ctx.fillRect(s.x,s.y,10,4);});
+
+    // juice pickup
+    juiceUnits.forEach(j=>{
+      ctx.save();
+      ctx.translate(j.x,j.y);
+      ctx.strokeStyle="rgba(255,255,255,.7)";
+      ctx.fillStyle="rgba(255,255,255,.08)";
+      ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#fff";
+      ctx.font="12px Arial";
+      ctx.fillText("🧃", -6, 4);
+      ctx.restore();
+    });
+
+    // DVD logo
+    ctx.fillStyle=dvdLogo.color;
+    ctx.font="bold 18px Arial";
+    ctx.fillText("DVD", dvdLogo.x, dvdLogo.y+20);
+
+    // particles
+    for(const p of particles){
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    // woolworths
+    if(woolworths && woolworths.active){
+      ctx.fillStyle="rgba(255,0,0,.85)";
+      ctx.fillRect(woolworths.x,woolworths.y,woolworths.w,woolworths.h);
+      ctx.fillStyle="#fff";
+      ctx.font="14px Arial";
+      ctx.fillText("Woolworths", woolworths.x+12, woolworths.y+36);
+
+      // health bar
+      ctx.fillStyle="rgba(255,255,255,.15)";
+      ctx.fillRect(woolworths.x, woolworths.y-12, woolworths.w, 6);
+      ctx.fillStyle="#00ff55";
+      ctx.fillRect(woolworths.x, woolworths.y-12, woolworths.w*(woolworths.health/WOOLWORTHS_HEALTH), 6);
+
+      woolworths.shots.forEach(b=>{
+        ctx.fillStyle="#f0f";
+        ctx.fillRect(b.x,b.y,6,6);
+      });
+    }
+
+    // mist ball
+    if(mistBall && mistBall.active){
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = "#9ff";
+      ctx.beginPath();
+      ctx.arc(mistBall.x, mistBall.y, MIST_RADIUS, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = "#ccf";
+      ctx.beginPath();
+      ctx.arc(mistBall.x, mistBall.y, MIST_RADIUS+6, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawHUD();
+
+    if(gameOver){
+      ctx.fillStyle="rgba(0,0,0,0.72)";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      centerText(winText, canvas.height/2 - 10, 26, "#fff");
+      centerText("Press R to reset", canvas.height/2 + 34, 18, "rgba(255,255,255,.85)");
+    }
+  }
+
+  function drawHUD(){
+    ctx.save();
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.fillRect(0,0,canvas.width,58);
+
+    // player names
+    ctx.font="14px Arial";
+    ctx.fillStyle="rgba(234,240,255,.85)";
+    ctx.fillText(leftPlayer.name, 14, 20);
+    ctx.textAlign="right";
+    ctx.fillText(rightPlayer.name, canvas.width - 14, 20);
+    ctx.textAlign="left";
+
+    // health bars
+    const barW=180, barH=10;
+    const leftBarX=14, leftBarY=30;
+    const rightBarX=canvas.width-14-barW, rightBarY=30;
+
+    ctx.fillStyle="rgba(255,255,255,.12)";
+    ctx.fillRect(leftBarX, leftBarY, barW, barH);
+    ctx.fillRect(rightBarX, rightBarY, barW, barH);
+
+    ctx.fillStyle=leftPlayer.color;
+    ctx.fillRect(leftBarX, leftBarY, barW*(clamp(leftPlayer.health,0,100)/100), barH);
+
+    ctx.fillStyle=rightPlayer.color;
+    ctx.fillRect(rightBarX, rightBarY, barW*(clamp(rightPlayer.health,0,100)/100), barH);
+
+    // score
+    ctx.fillStyle="rgba(255,255,255,.95)";
+    ctx.font="22px Arial";
+    ctx.textAlign="center";
+    ctx.fillText(`${scoreLeft}  /  ${scoreRight}`, canvas.width/2, 40);
+    ctx.textAlign="left";
+
+    // win target + pause hint
+    ctx.font="12px Arial";
+    ctx.fillStyle="rgba(234,240,255,.7)";
+    ctx.fillText(`First to ${WIN_SCORE} points`, canvas.width/2 - 60, 54);
+    ctx.fillText(`P = Pause`, 14, canvas.height-14);
+
+    // buff indicator
+    const n = performance.now();
+    if(n < israelBuffTimer){
+      const remaining = Math.ceil((israelBuffTimer-n)/1000);
+      ctx.textAlign="right";
+      ctx.fillStyle="rgba(255,215,0,.92)";
+      ctx.fillText(`🧃 Speed buff: ${remaining}s`, canvas.width-14, 54);
+      ctx.textAlign="left";
+    }
+
+    // mist warning
+    if(mistBall && mistBall.active){
+      ctx.textAlign="center";
+      ctx.fillStyle="rgba(180,240,255,.92)";
+      ctx.fillText(`🌫️ Mist Ball active — shoot it or risk damage`, canvas.width/2, 16);
+      ctx.textAlign="left";
+    }
+
+    ctx.restore();
+  }
+
+  // ---------- loop ----------
+  function loop(now){
+    if(gameStarted){
+      update(now);
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ---------- start ----------
+  document.getElementById("playButton").addEventListener("click",()=>{
+    document.getElementById("menu").style.display="none";
+    gameStarted=true;
+    resetGame();
+    canvas.focus();
+
+    // unlock audio after gesture
+    raveMusic.play().then(()=>{raveMusic.pause(); raveMusic.currentTime=0;}).catch(()=>{});
+  });
+
+  canvas.focus();
+})();
+</script>
+</body>
+</html>
